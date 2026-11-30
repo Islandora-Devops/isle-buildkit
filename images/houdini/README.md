@@ -8,7 +8,8 @@ Built from [Islandora-DevOps/isle-buildkit houdini](https://github.com/Islandora
 
 The command wrapper reads the source image from stdin and writes the converted
 image to stdout. It uses libvips defaults that are intended for web service
-derivatives:
+derivatives. Input format is detected with `vipsheader`, so source extensions do
+not determine page selection or TIFF compression.
 
 - TIFF output is tiled, pyramidal BigTIFF with JPEG compression.
 - JPEG, PNG, and WebP output is downscaled to `HOUDINI_MAX_DIMENSION`, default

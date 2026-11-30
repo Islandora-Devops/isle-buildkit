@@ -93,9 +93,10 @@ parse_geometry() {
 }
 
 build_load_spec() {
+  SOURCE_LOADER=$(vipsheader -f vips-loader "$INPUT")
   LOAD_SPEC="$INPUT"
-  case "$SOURCE_EXT" in
-    pdf|tiff) LOAD_SPEC="${INPUT}[page=0]" ;;
+  case "$SOURCE_LOADER" in
+    pdfload*|tiffload*) LOAD_SPEC="${INPUT}[page=0]" ;;
   esac
 
   if [ -n "$THUMBNAIL_SIZE" ]; then
@@ -181,7 +182,7 @@ write_tiff() {
     source=$(thumbnail_source)
   fi
 
-  if [ "$SOURCE_EXT" = "jp2" ]; then
+  if [[ "$SOURCE_LOADER" = jp2kload* ]]; then
     compression_args=(--compression lzw)
   else
     quality=$(tiff_quality)
