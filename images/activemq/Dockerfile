@@ -3,10 +3,10 @@ FROM java
 
 ARG TARGETARCH
 # renovate: datasource=custom.apache-downloads depName=apache-activemq packageName=activemq
-ARG ACTIVEMQ_VERSION=5.19.7
+ARG ACTIVEMQ_VERSION=6.4.0
 ARG ACTIVEMQ_FILE="apache-activemq-${ACTIVEMQ_VERSION}-bin.tar.gz"
 ARG ACTIVEMQ_URL="https://archive.apache.org/dist/activemq/${ACTIVEMQ_VERSION}/${ACTIVEMQ_FILE}"
-ARG ACTIVEMQ_FILE_SHA256="be84d738fec33058ab2ff5541c7f5590c1feced68f90bc7785d8a81f1c678862"
+ARG ACTIVEMQ_FILE_SHA256="75d0c6cbf32a9381b875e70e59f4ce855bf80948fa0520f8a7c4ae38c31ea6af"
 
 EXPOSE 61616 5672 61613 1883 61614 8161
 
@@ -22,6 +22,8 @@ RUN --mount=type=cache,id=activemq-downloads-${TARGETARCH},sharing=locked,target
     && \
     sed -i '/transportConnector name="stomp"/ s/^[[:space:]]*<!-- \(.*\) -->$/            \1/' conf/activemq.xml \
     && \
+    sed -i 's/^jetty.http.host=.*/jetty.http.host=0.0.0.0/' conf/jetty-spring.properties \
+    && \
     cleanup.sh
 
 # Defaults environment variables to be overloaded.
@@ -32,7 +34,7 @@ ENV \
     ACTIVEMQ_USER=admin \
     ACTIVEMQ_WEB_ADMIN_NAME=admin \
     ACTIVEMQ_WEB_ADMIN_PASSWORD=password \
-    ACTIVEMQ_WEB_ADMIN_ROLES=admin
+    ACTIVEMQ_WEB_ADMIN_ROLES=admins
 
 COPY --link rootfs /
 

@@ -3,10 +3,10 @@ FROM drupal
 
 ARG TARGETARCH
 # renovate: datasource=git-refs depName=islandora-starter-site packageName=https://github.com/islandora-devops/islandora-starter-site branch=main
-ARG COMMIT=be76ddc667fdf90aa32bb6e2542d00a0afb4316b
+ARG COMMIT=119a75df0f6b6dd985d864d425fa1abdf288e831
 ARG FILE=${COMMIT}.tar.gz
 ARG URL=https://github.com/Islandora/islandora-starter-site/archive/${FILE}
-ARG SHA256="ef233c8e900ae45d34046941003dde5d36e781e7184fb816d6016f87a9307d45"
+ARG SHA256="e982b10d457557b4ed93c753e81621062ebfd4c139449c3ba6888fff4645ca57"
 
 # Platform agnostic does not require arch specific identifier.
 RUN --mount=type=cache,id=test-downloads-${TARGETARCH},sharing=locked,target=/opt/downloads \

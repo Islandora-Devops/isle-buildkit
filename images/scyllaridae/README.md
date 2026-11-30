@@ -1,6 +1,6 @@
-# Crayfish
+# Scyllaridae
 
-Docker image for [scyllaridae] 5.2.1.
+Docker image for [scyllaridae] 5.3.9.
 
 Acts as base Docker image for scyllaridae based micro-services. It is not meant to
 be run on its own it is only used to cache the download.
