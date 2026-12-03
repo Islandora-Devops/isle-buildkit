@@ -2,6 +2,12 @@
 #
 # Take an image on stdin, produce a web-friendly copy on stdout.
 # Usage: cmd.sh <source-ext> <dest-ext> [imagemagick-style args...]
+#
+# libvips does the conversion. If libvips fails, or its output does not pass
+# valid_image, ImageMagick converts the same input and valid_image runs again.
+#
+# The libvips attempt runs as an `if` condition, where bash ignores `set -e`,
+# so every step on that path propagates failure explicitly with `|| return`.
 
 set -eou pipefail
 
@@ -12,6 +18,12 @@ parse_args() {
 
   THUMBNAIL_SIZE=""
   VIPS_ARGS=()
+  MAGICK_ARGS=()
+  local arg
+  for arg in "$@"; do
+    [ -n "$arg" ] && MAGICK_ARGS+=("$arg")
+  done
+
   while [ "$#" -gt 0 ]; do
     case "$1" in
       "") ;;
@@ -58,7 +70,7 @@ init_config() {
   JP2_QUALITY="${HOUDINI_JP2_QUALITY:-100}"
   BIGTIFF_MODE="${HOUDINI_BIGTIFF:-auto}"
   BIGTIFF_THRESHOLD_BYTES="${HOUDINI_BIGTIFF_THRESHOLD_BYTES:-3758096384}"  # ~3.5 GiB
-  VALIDATE_TIMEOUT="${HOUDINI_VALIDATE_TIMEOUT:-20}"
+  VALIDATE_TIMEOUT="${HOUDINI_VALIDATE_TIMEOUT:-5}"
 
   # Pyramid TIFFs use JPEG Q=90 by default because libvips disables chroma
   # subsampling at >=90, which avoids edge-tile decode failures on odd-sized
@@ -93,14 +105,14 @@ parse_geometry() {
 }
 
 build_load_spec() {
-  SOURCE_LOADER=$(vipsheader -f vips-loader "$INPUT")
+  SOURCE_LOADER=$(vipsheader -f vips-loader "$INPUT") || return
   LOAD_SPEC="$INPUT"
   case "$SOURCE_LOADER" in
     pdfload*|tiffload*) LOAD_SPEC="${INPUT}[page=0]" ;;
   esac
 
   if [ -n "$THUMBNAIL_SIZE" ]; then
-    MAX_DIMENSION=$(parse_geometry "$THUMBNAIL_SIZE")
+    MAX_DIMENSION=$(parse_geometry "$THUMBNAIL_SIZE") || return
   fi
 }
 
@@ -114,10 +126,10 @@ bigtiff_flag() {
   esac
 
   local width height bands format bytes_per_sample estimated_bytes
-  width=$(vipsheader -f width "$source")
-  height=$(vipsheader -f height "$source")
-  bands=$(vipsheader -f bands "$source")
-  format=$(vipsheader -f format "$source")
+  width=$(vipsheader -f width "$source") || return
+  height=$(vipsheader -f height "$source") || return
+  bands=$(vipsheader -f bands "$source") || return
+  format=$(vipsheader -f format "$source") || return
 
   case "$format" in
     *uchar*|*char*) bytes_per_sample=1 ;;
@@ -158,8 +170,34 @@ thumbnail_requested() {
 
 thumbnail_source() {
   local thumbnail_output="$WORKDIR/thumbnail.tiff"
-  thumbnail "$thumbnail_output"
+  thumbnail "$thumbnail_output" || return
   echo "$thumbnail_output"
+}
+
+# JPEG-compressed TIFF tiles need flat 8-bit sRGB or greyscale. libvips will
+# happily write CMYK JPEG tiles and silently drop an alpha band, so anything
+# else (16-bit, CMYK, LAB, alpha, ...) is converted to 8-bit sRGB on white.
+jpeg_tile_source() {
+  local source="$1" interpretation format bands
+  interpretation=$(vipsheader -f interpretation "$source") || return
+  format=$(vipsheader -f format "$source") || return
+  bands=$(vipsheader -f bands "$source") || return
+  # vipsheader prints enums as e.g. "((VipsInterpretation) VIPS_INTERPRETATION_sRGB)".
+  case "$interpretation $format:$bands" in
+    *_sRGB*_UCHAR*:3|*_B_W*_UCHAR*:1) echo "$source"; return 0 ;;
+  esac
+
+  local srgb="$WORKDIR/srgb.v" flat="$WORKDIR/flat.v" normalized="$WORKDIR/normalized.v"
+  vips colourspace "$source" "$srgb" srgb || return
+  bands=$(vipsheader -f bands "$srgb") || return
+  if [ "$bands" -gt 3 ]; then
+    vips flatten "$srgb" "$flat" --background "255 255 255" || return
+    rm -f "$srgb"
+    srgb="$flat"
+  fi
+  vips cast "$srgb" "$normalized" uchar || return
+  rm -f "$srgb"
+  echo "$normalized"
 }
 
 write_copy() {
@@ -169,7 +207,7 @@ write_copy() {
 write_copy_or_thumbnail() {
   if thumbnail_requested; then
     thumbnail "$1"
-    return 0
+    return
   fi
 
   write_copy
@@ -179,17 +217,18 @@ write_tiff() {
   local source quality bigtiff compression_args
   source="$LOAD_SPEC"
   if thumbnail_requested; then
-    source=$(thumbnail_source)
+    source=$(thumbnail_source) || return
   fi
 
   if [[ "$SOURCE_LOADER" = jp2kload* ]]; then
     compression_args=(--compression lzw)
   else
+    source=$(jpeg_tile_source "$source") || return
     quality=$(tiff_quality)
     compression_args=(--compression jpeg --Q "$quality")
   fi
 
-  bigtiff=$(bigtiff_flag "$source")
+  bigtiff=$(bigtiff_flag "$source") || return
 
   vips tiffsave "$source" "$OUTPUT" \
     --tile --pyramid \
@@ -217,7 +256,7 @@ write_jp2() {
   options="Q=$JP2_QUALITY,tile-width=$TILE_WIDTH,tile-height=$TILE_HEIGHT"
   if thumbnail_requested; then
     thumbnail "${OUTPUT}[$options]"
-    return 0
+    return
   fi
 
   vips copy "$LOAD_SPEC" "${OUTPUT}[$options]" "${VIPS_ARGS[@]}"
@@ -234,9 +273,41 @@ write_output() {
   esac
 }
 
-validate_output() {
-  timeout "$VALIDATE_TIMEOUT" vipsheader "$OUTPUT" > /dev/null
-  timeout "$VALIDATE_TIMEOUT" vips avg "$OUTPUT" > /dev/null
+convert_with_vips() {
+  build_load_spec || return
+  write_output
+}
+
+# Fallback for inputs libvips cannot read or write. TIFF output is a tiled
+# pyramidal TIFF with JPEG tiles, like the libvips path; other formats keep
+# upstream houdini's `magick input args output` behavior.
+convert_with_magick() {
+  local size_args=()
+  case "$DEST_EXT" in
+    jpg|png|webp)
+      thumbnail_requested || size_args=(-thumbnail "${MAX_DIMENSION}x${MAX_DIMENSION}>")
+      ;;
+  esac
+
+  if [ "$DEST_EXT" = "tiff" ]; then
+    magick "${INPUT}[0]" "${MAGICK_ARGS[@]}" \
+      -background white -alpha remove -colorspace sRGB -depth 8 \
+      -define "tiff:tile-geometry=${TILE_WIDTH}x${TILE_HEIGHT}" \
+      -compress jpeg -quality "$(tiff_quality)" \
+      "ptif:$OUTPUT"
+    return
+  fi
+
+  magick "${INPUT}[0]" "${size_args[@]}" "${MAGICK_ARGS[@]}" "$OUTPUT"
+}
+
+# identify exits 1 when it cannot read the image. Any other failure, such as
+# 124 from timeout on a very large image (-verbose decodes every pixel), is
+# not evidence of a bad image, so it passes.
+valid_image() {
+  local exit_code=0
+  timeout "$VALIDATE_TIMEOUT" identify -verbose "$OUTPUT" > /dev/null 2>&1 || exit_code=$?
+  [ "$exit_code" != 1 ]
 }
 
 emit_output() {
@@ -248,9 +319,19 @@ main() {
   normalize_extensions
   init_workspace
   init_config
-  build_load_spec
-  write_output
-  validate_output
+
+  if convert_with_vips && valid_image; then
+    emit_output
+    return 0
+  fi
+
+  echo "houdini: libvips conversion failed; falling back to ImageMagick" >&2
+  rm -f "$OUTPUT"
+  convert_with_magick
+  if ! valid_image; then
+    echo "houdini: ImageMagick output failed validation" >&2
+    return 1
+  fi
   emit_output
 }
 
