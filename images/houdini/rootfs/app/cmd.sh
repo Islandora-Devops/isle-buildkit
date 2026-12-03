@@ -287,6 +287,10 @@ convert_with_vips() {
 # Fallback for inputs libvips cannot read or write. TIFF output is a tiled
 # pyramidal TIFF with JPEG tiles, like the libvips path; other formats keep
 # upstream houdini's `magick input args output` behavior.
+#
+# ptif:pyramid=<min-base>x<max-levels> must be set explicitly: ImageMagick
+# before 7.1.2-35 compares the level count against the unset default
+# (~0UL) cast to -1, so it writes no reduced levels and the TIFF is flat.
 convert_with_magick() {
   local size_args=()
   case "$DEST_EXT" in
@@ -298,6 +302,7 @@ convert_with_magick() {
   if [ "$DEST_EXT" = "tiff" ]; then
     magick "${INPUT}[0]" "${MAGICK_ARGS[@]}" \
       -background white -alpha remove -colorspace sRGB -depth 8 \
+      -define ptif:pyramid=64x32 \
       -define "tiff:tile-geometry=${TILE_WIDTH}x${TILE_HEIGHT}" \
       -compress jpeg -quality "$(tiff_quality)" \
       "ptif:$OUTPUT"
