@@ -183,7 +183,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    needs: [tags, scyllaridae]
+    needs: [tags, scyllaridae, imagemagick]
   hypercube:
     uses: ./.github/workflows/build.yml
     with:

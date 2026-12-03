@@ -22,8 +22,15 @@ not determine page selection or TIFF compression.
 
 Every output is checked with `identify -verbose`. If libvips fails, or its
 output does not pass that check, ImageMagick converts the image instead and the
-check runs again. An `identify` timeout counts as a pass, since very large
+check runs again. The fallback writes `houdini: WARNING: ...` to stderr.
+scyllaridae logs a successful command's stderr only at `debug` level, so set
+`SCYLLARIDAE_LOG_LEVEL=debug` to see fallback warnings. An `identify` timeout counts as a pass, since very large
 images can take longer to decode than `HOUDINI_VALIDATE_TIMEOUT` allows.
+
+Arguments are assumed to be ImageMagick options, since that is what Islandora
+sends. The libvips path maps `-thumbnail` and `-resize` geometry and ignores
+`-strip`, and passes any other argument to libvips as-is. The ImageMagick
+fallback receives the arguments unchanged.
 
 Optional tuning:
 

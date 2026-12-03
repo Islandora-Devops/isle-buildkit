@@ -6,11 +6,17 @@
 # libvips does the conversion. If libvips fails, or its output does not pass
 # valid_image, ImageMagick converts the same input and valid_image runs again.
 #
+# stdout is the HTTP response body, so diagnostics go to stderr only.
+#
 # The libvips attempt runs as an `if` condition, where bash ignores `set -e`,
 # so every step on that path propagates failure explicitly with `|| return`.
 
 set -eou pipefail
 
+# Islandora passes ImageMagick arguments (e.g. "-thumbnail 400x400"), so any
+# argument is assumed to be an ImageMagick option. The libvips path maps
+# -thumbnail/-resize geometry, ignores -strip, and passes anything else to
+# vips as-is. The ImageMagick fallback receives the arguments unchanged.
 parse_args() {
   SOURCE_EXT="${1,,}"
   DEST_EXT="${2,,}"
@@ -310,6 +316,10 @@ valid_image() {
   [ "$exit_code" != 1 ]
 }
 
+warn() {
+  echo "houdini: WARNING: $*" >&2
+}
+
 emit_output() {
   cat "$OUTPUT"
 }
@@ -320,16 +330,20 @@ main() {
   init_workspace
   init_config
 
-  if convert_with_vips && valid_image; then
-    emit_output
-    return 0
+  if convert_with_vips; then
+    if valid_image; then
+      emit_output
+      return 0
+    fi
+    warn "libvips output for $SOURCE_EXT -> $DEST_EXT failed identify; falling back to ImageMagick"
+  else
+    warn "libvips could not convert $SOURCE_EXT -> $DEST_EXT; falling back to ImageMagick"
   fi
 
-  echo "houdini: libvips conversion failed; falling back to ImageMagick" >&2
   rm -f "$OUTPUT"
   convert_with_magick
   if ! valid_image; then
-    echo "houdini: ImageMagick output failed validation" >&2
+    echo "houdini: ImageMagick output for $SOURCE_EXT -> $DEST_EXT failed identify" >&2
     return 1
   fi
   emit_output
