@@ -18,6 +18,16 @@ The drupal site requires a route available at `/node/{node}/book-manifest`. This
 
 The drupal site requires a route available at `/term_from_term_name`. This View is installed by default in the [views.view.term_from_term_name.yml](https://github.com/Islandora-Devops/islandora-starter-site/blob/main/config/sync/views.view.term_from_term_name.yml) config in the Islandora Starter Site. This View **must** have `jwt_auth` enabled in the `Path settings > Authentication` at `/admin/structure/views/view/term_from_term_name`
 
+### Existing hOCR
+
+For each canvas, mergepdf uses an hOCR `seeAlso` resource with format
+`text/vnd.hocr+html` to create a searchable PDF text layer. Pages without hOCR
+use Tesseract. hOCR coordinates are scaled when `MAX_WIDTH` reduces the image.
+
+The PDF library supports Unicode characters in the Basic Multilingual Plane;
+characters outside that range produce an error. hOCR download and conversion
+errors also fail the job. Drupal credentials are sent only to the node origin.
+
 ## Settings
 
 | Environment Variable | Default                                                   | Description                                                             |
