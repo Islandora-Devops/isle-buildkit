@@ -25,7 +25,7 @@ For each canvas, mergepdf uses an hOCR `seeAlso` resource with format
 use Tesseract. hOCR coordinates are scaled when `MAX_WIDTH` reduces the image.
 
 The PDF library supports Unicode characters in the Basic Multilingual Plane;
-characters outside that range produce an error. hOCR download and conversion
+characters outside that range are dropped with a warning. hOCR download and conversion
 errors also fail the job. Drupal credentials are sent only to the node origin.
 
 ## Settings
@@ -33,5 +33,6 @@ errors also fail the job. Drupal credentials are sent only to the node origin.
 | Environment Variable | Default                                                   | Description                                                             |
 | :------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------- |
 | MAX_THREADS          | 5                                                         | How many images to download at once from a IIIF manifest                |
-| MAX_WIDTH            | 2000                                                      | How many pixels wide the images in the PDFs can be                      |
+| MAX_WIDTH            | 2000                                                      | Maximum image width and height in pixels                                |
+| PDF_DPI              | 300                                                       | Resolution used to determine PDF page size                              |
 | URI_SCHEME           | `private`                                                 | The Drupal URI to store the generated PDF in                            |
