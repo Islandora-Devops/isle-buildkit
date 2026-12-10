@@ -1,16 +1,17 @@
 name: Create release
 on:
-  pull_request_target:
+  push:
     branches:
       - main
-    types:
-      - closed
+concurrency:
+  group: release
+  cancel-in-progress: false
 permissions:
   contents: write
   actions: write
 jobs:
   release:
-    if: github.event.pull_request.merged == true && !contains(github.event.pull_request.title, '[skip-release]')
+    if: "!contains(github.event.head_commit.message, '[skip-release]')"
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout
