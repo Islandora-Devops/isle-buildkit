@@ -39,7 +39,7 @@ ARG \
   # renovate: datasource=repology depName=alpine_3_24/icu-data-full
   ICU_VERSION=78.1-r0 \
   # renovate: datasource=repology depName=alpine_3_24/nginx
-  NGINX_VERSION=1.30.8-r2 \
+  NGINX_VERSION=1.30.9-r0 \
   # PHP is built from the vendored aport; ci/update-php.sh updates this pin.
   PHP_VERSION=8.4.28-r0
 
