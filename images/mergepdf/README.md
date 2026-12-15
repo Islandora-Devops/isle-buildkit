@@ -24,6 +24,9 @@ For each canvas, mergepdf uses an hOCR `seeAlso` resource with format
 `text/vnd.hocr+html` to create a searchable PDF text layer. Pages without hOCR
 use Tesseract. hOCR coordinates are scaled when `MAX_WIDTH` reduces the image.
 
+The scanned image supplies the visible page. mergepdf embeds Go Regular for
+the invisible OCR text layer, so no system font packages are required.
+
 The PDF library supports Unicode characters in the Basic Multilingual Plane;
 characters outside that range are dropped with a warning. hOCR download and conversion
 errors also fail the job. Drupal credentials are sent only to the node origin.
