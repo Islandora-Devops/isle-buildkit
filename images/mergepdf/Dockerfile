@@ -1,7 +1,7 @@
-FROM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS mergepdf-builder
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS mergepdf-builder
 # renovate: datasource=github-releases depName=mergepdf packageName=lehigh-university-libraries/mergepdf
-ARG MERGEPDF_VERSION=1.0.0
-ARG MERGEPDF_SHA256=bd7bbf9211727c21836ceb778e3af3910264d2a955839795ebd1334185710c8e
+ARG MERGEPDF_VERSION=1.1.0
+ARG MERGEPDF_SHA256=8098fe57d9f64e33b8e7228b053d764756f1d04fe5cd2ec7d740696c4a2d4e89
 RUN wget -q -O /tmp/mergepdf.tar.gz "https://codeload.github.com/lehigh-university-libraries/mergepdf/tar.gz/refs/tags/v${MERGEPDF_VERSION}" && \
     echo "${MERGEPDF_SHA256}  /tmp/mergepdf.tar.gz" | sha256sum -c - && \
     mkdir /src && tar xzf /tmp/mergepdf.tar.gz --strip-components=1 -C /src && \

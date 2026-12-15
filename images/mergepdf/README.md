@@ -28,6 +28,17 @@ The PDF library supports Unicode characters in the Basic Multilingual Plane;
 characters outside that range are dropped with a warning. hOCR download and conversion
 errors also fail the job. Drupal credentials are sent only to the node origin.
 
+## Assemble transcribed pages
+
+Send an `application/x-tar` archive of ordered JPEG and hOCR pairs to
+assemble a searchable PDF. Start with `img_0.jpg` and `img_0.hocr`, then
+`img_1.jpg` and `img_1.hocr`, and continue without gaps. The response
+contains the PDF. This mode skips IIIF downloads and Tesseract.
+
+For a dedicated archive-only service, set `SCYLLARIDAE_YML_PATH` to
+`/app/scyllaridae-assemble.yml`. This configuration disables credential
+forwarding and accepts only tar archives.
+
 ## Settings
 
 | Environment Variable | Default                                                   | Description                                                             |
