@@ -1,24 +1,24 @@
-FROM scyllaridae AS mergepdf-source
+FROM scyllaridae AS mergepdf-release
 
+ARG TARGETARCH
 # renovate: datasource=github-releases depName=mergepdf packageName=lehigh-university-libraries/mergepdf
 ARG MERGEPDF_VERSION=1.1.0
-ARG MERGEPDF_URL="https://github.com/lehigh-university-libraries/mergepdf/archive/refs/tags/v${MERGEPDF_VERSION}.tar.gz"
-ARG MERGEPDF_SHA256="8098fe57d9f64e33b8e7228b053d764756f1d04fe5cd2ec7d740696c4a2d4e89"
-RUN download.sh \
-      --url "${MERGEPDF_URL}" \
-      --sha256 "${MERGEPDF_SHA256}" \
-      --dest /src \
-      --strip
+ARG MERGEPDF_URL="https://github.com/lehigh-university-libraries/mergepdf/releases/download/v${MERGEPDF_VERSION}/mergepdf_${MERGEPDF_VERSION}_linux_${TARGETARCH}.tar.gz"
+ARG MERGEPDF_AMD64_SHA256="6e97c033a0ff5c6389881183f2214b09ec3c7af211531bc3b86b42bd24b4dc20"
+ARG MERGEPDF_ARM64_SHA256="6ca0a1f27b8c49a01ab2751d0fedab0963410c214d8ed19c3f8c10828735a81a"
 
-FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS mergepdf-builder
-WORKDIR /src
-COPY --from=mergepdf-source /src/ ./
-RUN CGO_ENABLED=0 go build -trimpath -o /go/bin/mergepdf .
+RUN case "${TARGETARCH}" in \
+      amd64) checksum="${MERGEPDF_AMD64_SHA256}" ;; \
+      arm64) checksum="${MERGEPDF_ARM64_SHA256}" ;; \
+      *) echo "Unsupported mergepdf architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac && \
+    download.sh \
+      --url "${MERGEPDF_URL}" \
+      --sha256 "${checksum}" \
+      --dest /release
 
 FROM leptonica
 FROM scyllaridae
-
-ARG TARGETARCH
 
 EXPOSE 8080
 
@@ -49,5 +49,5 @@ ENV \
   MAX_WIDTH=2000 \
   URI_SCHEME="private"
 
-COPY --from=mergepdf-builder /go/bin/mergepdf /app/mergepdf
+COPY --from=mergepdf-release /release/mergepdf /app/mergepdf
 COPY --link rootfs /
