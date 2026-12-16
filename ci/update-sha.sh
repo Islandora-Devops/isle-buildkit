@@ -17,15 +17,13 @@ update_dockerfile_sha() {
   local ARG="$2"
   local DOCKERFILES=("${@:3}")
   local SHA
-  curl -fLs "$URL" -o curl.resp || echo "Request failed with exit code $?"
-  SHA=$(shasum -a 256 curl.resp | awk '{print $1}')
+  SHA=$(curl -fsSL "$URL" | shasum -a 256 | awk '{print $1}')
 
   if [[ "$OSTYPE" == "darwin"* ]]; then
     sed -i '' 's|^ARG '"$ARG"'=.*|ARG '"$ARG"'="'"$SHA"'"|g' "${DOCKERFILES[@]}"
   else
     sed -i 's|^ARG '"$ARG"'=.*|ARG '"$ARG"'="'"$SHA"'"|g' "${DOCKERFILES[@]}"
   fi
-  rm curl.resp
 }
 
 update_readme() {
@@ -154,6 +152,21 @@ elif [ "$DEP" = "jdbc-postgres" ]; then
   URL="https://jdbc.postgresql.org/download/postgresql-${NEW_VERSION}.jar"
   ARG=POSTGRES_DRIVER_FILE_SHA256
   DOCKERFILES=("images/handle/Dockerfile")
+
+elif [ "$DEP" = "mergepdf" ]; then
+  VERSION="${NEW_VERSION#v}"
+  BASE_URL="https://github.com/lehigh-university-libraries/mergepdf/releases/download/v${VERSION}"
+  # Publish the pair only after both release archives are available.
+  DOCKERFILE="images/mergepdf/Dockerfile"
+  TMP_FILE=$(mktemp)
+  trap 'rm -f "$TMP_FILE"' EXIT
+  cp "$DOCKERFILE" "$TMP_FILE"
+  for arch in amd64 arm64; do
+    URL="${BASE_URL}/mergepdf_${VERSION}_linux_${arch}.tar.gz"
+    update_dockerfile_sha "$URL" "MERGEPDF_${arch^^}_SHA256" "$TMP_FILE"
+  done
+  cat "$TMP_FILE" > "$DOCKERFILE"
+  exit 0
 
 elif [ "$DEP" = "scyllaridae" ] ; then
   URL="https://github.com/islandora/scyllaridae/archive/refs/tags/${NEW_VERSION}.tar.gz"

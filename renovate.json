@@ -93,6 +93,10 @@
       "commitMessagePrefix": "[skip-release] "
     },
     {
+      "matchDepNames": ["mergepdf"],
+      "extractVersion": "^v(?<version>[0-9]+[.][0-9]+[.][0-9]+)$"
+    },
+    {
       "matchDepNames": [
         "alpine-pkg-glibc",
         "alpaca",
@@ -115,6 +119,7 @@
         "jdbc-postgres",
         "islandora-syn",
         "islandora-starter-site",
+        "mergepdf",
         "s6-overlay",
         "solr-ocrhighlighting",
         "scyllaridae",

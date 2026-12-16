@@ -1,7 +1,11 @@
 allowedMimeTypes:
   - "*"
 cmdByMimeType:
+  "application/x-tar":
+    cmd: /app/mergepdf
+    args:
+      - "--assemble-tar"
   default:
-    cmd: /app/cmd.sh
+    cmd: /app/mergepdf
     args:
       - "%canonical"
