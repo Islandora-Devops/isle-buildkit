@@ -45,7 +45,7 @@ RUN --mount=type=bind,from=leptonica,source=/packages,target=/packages \
         tesseract-ocr-data-rus=="${TESSERACT_VERSION}"
 
 ENV \
-  MAX_THREADS=5 \
+  MAX_THREADS=3 \
   MAX_WIDTH=2000 \
   URI_SCHEME="private"
 

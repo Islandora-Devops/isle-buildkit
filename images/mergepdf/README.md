@@ -83,7 +83,7 @@ and form fields are not carried over.
 
 | Environment Variable | Default                                                   | Description                                                             |
 | :------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------- |
-| MAX_THREADS          | 5                                                         | How many images to download at once from a IIIF manifest                |
+| MAX_THREADS          | 3                                                         | How many images to download at once from a IIIF manifest                |
 | MAX_WIDTH            | 2000                                                      | Maximum image width and height in pixels                                |
 | PDF_DPI              | 300                                                       | Resolution used to determine PDF page size                              |
 | URI_SCHEME           | `private`                                                 | The Drupal URI to store the generated PDF in                            |
