@@ -39,6 +39,8 @@ identify "$workdir/output.tiff" > /dev/null
 [ "$(od -An -tx1 -N4 "$workdir/output.tiff" | tr -d ' \n')" != 6c696276 ]
 
 # Auto-orient must reach ImageMagick without contaminating the image stream.
+printf '#!/bin/sh\necho "ImageMagick diagnostic"\nexec %s "$@"\n' "$(command -v magick)" > "$workdir/bin/magick"
+chmod +x "$workdir/bin/magick"
 PATH="$workdir/bin:$PATH" bash "$cmd" tiff jpg -auto-orient < "$workdir/input.tiff" > "$workdir/output.jpg"
 [ "$(od -An -tx1 -N2 "$workdir/output.jpg" | tr -d ' \n')" = ffd8 ]
 identify "$workdir/output.jpg" > /dev/null

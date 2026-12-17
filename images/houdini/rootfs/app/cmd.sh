@@ -346,7 +346,7 @@ main() {
   fi
 
   rm -f "$OUTPUT"
-  convert_with_magick
+  convert_with_magick >&2
   if ! valid_image; then
     echo "houdini: ImageMagick output for $SOURCE_EXT -> $DEST_EXT failed identify" >&2
     return 1
