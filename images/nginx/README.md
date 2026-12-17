@@ -115,8 +115,11 @@ layer when those change. PHP/aport or pinned Alpine base changes invalidate it.
 CI already imports the nginx registry cache separately for amd64 and arm64 and
 exports intermediate layers on main (`mode=max` in `docker-bake.hcl`).
 
-Renovate tracks stable PHP 8.4 tags directly from `php/php-src` and runs
+Renovate checks the [PHP.net releases API](https://www.php.net/releases/index.php?json&version=8.4)
+for the latest stable PHP 8.4 release and runs
 `ci/update-php.sh` to update the aport checksum and runtime version together.
+The workflow defines the PHP datasource with a fresh URL on each run because
+PHP.net's CDN can cache release metadata for 30 days.
 These updates bypass the weekly dependency grouping. The current Renovate job
 checks daily; it can also be dispatched manually for urgent releases.
 To update immediately, run `bash ci/update-php.sh 8.4.27` with the desired 8.4

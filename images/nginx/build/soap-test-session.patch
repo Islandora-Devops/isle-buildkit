@@ -1,0 +1,13 @@
+The SOAP extension depends on session when both are built as shared modules.
+Load session in the test's child server before loading SOAP.
+
+--- a/ext/soap/tests/error_handler_keeps_status_line.phpt
++++ b/ext/soap/tests/error_handler_keeps_status_line.phpt
+@@ -14,6 +14,7 @@
+ include __DIR__ . "/../../../sapi/cli/tests/php_cli_server.inc";
+ 
+ $args = ["-d", "extension_dir=" . ini_get("extension_dir"), "-d", "extension=" . (substr(PHP_OS, 0, 3) == "WIN" ? "php_" : "") . "soap." . PHP_SHLIB_SUFFIX];
++array_splice($args, 2, 0, ["-d", "extension=session." . PHP_SHLIB_SUFFIX]);
+ if (php_ini_loaded_file()) {
+   // Necessary such that it works from a development directory in which case extension_dir might not be the real extension dir
+   $args[] = "-c";

@@ -12,6 +12,7 @@ cat > "$tmp/bin/curl" <<'MOCK'
 set -euo pipefail
 for arg in "$@"; do
     if [[ "$arg" == *releases/index.php* ]]; then
+        [[ "$arg" == *'&cache='* ]] || { echo 'Release metadata request must bypass stale CDN cache' >&2; exit 1; }
         sum=$(printf archive | sha256sum | cut -d ' ' -f1)
         [[ "${BAD_CHECKSUM:-0}" == 0 ]] || sum=$(printf wrong | sha256sum | cut -d ' ' -f1)
         printf '{"source":[{"filename":"php-8.4.99.tar.xz","sha256":"%s"}]}' "$sum"

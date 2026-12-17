@@ -7,7 +7,7 @@ version=${1:-$(sed -n 's/^pkgver=//p' images/nginx/build/APKBUILD)}
 [[ "$version" =~ ^8\.4\.[0-9]+$ ]] || { echo 'Expected a stable PHP 8.4.x version' >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-curl -fsSL --connect-timeout 10 --max-time 180 --retry 3 "https://www.php.net/releases/index.php?json&version=$version" > "$tmp/release.json"
+curl -fsSL --connect-timeout 10 --max-time 180 --retry 3 "https://www.php.net/releases/index.php?json&version=$version&cache=$(date +%s%N)" > "$tmp/release.json"
 sha=$(jq -er --arg file "php-$version.tar.xz" '.source[] | select(.filename == $file) | .sha256' "$tmp/release.json")
 [[ "$sha" =~ ^[a-f0-9]{64}$ ]]
 curl -fsSL --connect-timeout 10 --max-time 180 --retry 3 "https://www.php.net/distributions/php-$version.tar.xz" -o "$tmp/php.tar.xz"
