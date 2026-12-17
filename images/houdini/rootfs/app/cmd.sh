@@ -335,7 +335,7 @@ main() {
   init_workspace
   init_config
 
-  if convert_with_vips; then
+  if convert_with_vips >&2; then
     if valid_image; then
       emit_output
       return 0
@@ -346,7 +346,7 @@ main() {
   fi
 
   rm -f "$OUTPUT"
-  convert_with_magick
+  convert_with_magick >&2
   if ! valid_image; then
     echo "houdini: ImageMagick output for $SOURCE_EXT -> $DEST_EXT failed identify" >&2
     return 1

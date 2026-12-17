@@ -32,7 +32,15 @@ done
 # When libvips fails, ImageMagick converts the image instead.
 mkdir "$workdir/bin"
 # shellcheck disable=SC2016 # the stub expands $1 and $@, not this shell
-printf '#!/bin/sh\n[ "$1" = tiffsave ] && exit 1\nexec %s "$@"\n' "$(command -v vips)" > "$workdir/bin/vips"
+printf '#!/bin/sh\n[ "$1" = tiffsave ] && { echo "libvips diagnostic"; exit 1; }\nexec %s "$@"\n' "$(command -v vips)" > "$workdir/bin/vips"
 chmod +x "$workdir/bin/vips"
 PATH="$workdir/bin:$PATH" bash "$cmd" jpg tiff < "$workdir/input.jpg" > "$workdir/output.tiff"
 identify "$workdir/output.tiff" > /dev/null
+[ "$(od -An -tx1 -N4 "$workdir/output.tiff" | tr -d ' \n')" != 6c696276 ]
+
+# Auto-orient must reach ImageMagick without contaminating the image stream.
+printf '#!/bin/sh\necho "ImageMagick diagnostic"\nexec %s "$@"\n' "$(command -v magick)" > "$workdir/bin/magick"
+chmod +x "$workdir/bin/magick"
+PATH="$workdir/bin:$PATH" bash "$cmd" tiff jpg -auto-orient < "$workdir/input.tiff" > "$workdir/output.jpg"
+[ "$(od -An -tx1 -N2 "$workdir/output.jpg" | tr -d ' \n')" = ffd8 ]
+identify "$workdir/output.jpg" > /dev/null
