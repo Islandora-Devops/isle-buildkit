@@ -335,7 +335,7 @@ main() {
   init_workspace
   init_config
 
-  if convert_with_vips; then
+  if convert_with_vips >&2; then
     if valid_image; then
       emit_output
       return 0
