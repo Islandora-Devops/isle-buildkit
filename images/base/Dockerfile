@@ -37,13 +37,11 @@ ARG \
   # renovate: datasource=repology depName=alpine_3_24/jq
   JQ_VERSION=1.8.2-r0 \
   # renovate: datasource=repology depName=alpine_3_24/mariadb-client
-  MARIADB_CLIENT_VERSION=11.8.9-r0 \
-  # renovate: datasource=repology depName=alpine_3_24/mysql-client
-  MYSQL_CLIENT_VERSION=11.8.9-r0 \
+  MARIADB_CLIENT_VERSION=11.8.10-r0 \
   # renovate: datasource=repology depName=alpine_3_24/netcat-openbsd
   NETCAT_OPENBSD_VERSION=1.234.1-r0 \
   # renovate: datasource=repology depName=alpine_3_24/openssl
-  OPENSSL_VERSION=3.5.9-r0 \
+  OPENSSL_VERSION=3.5.10-r0 \
   # renovate: datasource=repology depName=alpine_3_24/patch
   PATCH_VERSION=2.8.1-r0 \
   # renovate: datasource=repology depName=alpine_3_24/postgresql16-client
@@ -51,7 +49,7 @@ ARG \
   # renovate: datasource=repology depName=alpine_3_24/procps-ng
   PROCPS_VERSION=4.0.6-r0 \
   # renovate: datasource=repology depName=alpine_3_24/shadow
-  SHADOW_VERSION=4.18.0-r1 \
+  SHADOW_VERSION=4.20.4-r0 \
   # renovate: datasource=repology depName=alpine_3_24/util-linux
   UTIL_LINUX_VERSION=2.42.3-r1 \
   # renovate: datasource=repology depName=alpine_3_24/wget
@@ -72,7 +70,6 @@ RUN --mount=type=cache,id=base-apk-${TARGETARCH},sharing=locked,target=/var/cach
         gzip=="${GZIP_VERSION}" \
         jq=="${JQ_VERSION}" \
         mariadb-client=="${MARIADB_CLIENT_VERSION}" \
-        mysql-client=="${MYSQL_CLIENT_VERSION}" \
         netcat-openbsd=="${NETCAT_OPENBSD_VERSION}" \
         openssl=="${OPENSSL_VERSION}" \
         patch=="${PATCH_VERSION}" \

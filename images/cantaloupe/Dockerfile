@@ -3,10 +3,10 @@ FROM java
 
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=cantaloupe packageName=cantaloupe-project/cantaloupe
-ARG CANTALOUPE_VERSION=5.0.8
+ARG CANTALOUPE_VERSION=5.0.7
 ARG CANTALOUPE_FILE="cantaloupe-${CANTALOUPE_VERSION}.zip"
 ARG CANTALOUPE_URL="https://github.com/cantaloupe-project/cantaloupe/releases/download/v${CANTALOUPE_VERSION}/${CANTALOUPE_FILE}"
-ARG CANTALOUPE_SHA256="092df7bd53c3dc56af4610ef9c2d258e836438f7a00718b1ac3705ab29252291"
+ARG CANTALOUPE_SHA256="741ddee3f5284b179cd2555dc545a8afcb02534f03896cfa9235249fd66b0665"
 
 ARG LIBJPEG_TURBO_VERSION=2.1.5.1
 ARG LIBJPEG_TURBO_URL="https://github.com/libjpeg-turbo/libjpeg-turbo/archive/refs/tags/${LIBJPEG_TURBO_VERSION}.zip"
@@ -63,9 +63,11 @@ RUN --mount=type=cache,id=cantaloupe-downloads-${TARGETARCH},sharing=locked,targ
 
 ARG \
   # renovate: datasource=repology depName=alpine_3_24/ffmpeg
-  FFMPEG_VERSION=8.1.3-r0 \
+  FFMPEG_VERSION=8.1.4-r0 \
   # renovate: datasource=repology depName=alpine_3_24/openjpeg-tools
-  OPENJPG_TOOLS_VERSION=2.5.4-r2
+  OPENJPG_TOOLS_VERSION=2.5.4-r2 \
+  # renovate: datasource=repology depName=alpine_3_24/font-dejavu
+  FONT_DEJAVU_VERSION=2.37-r6
 
 # Opted for OpenJPG over Kakadu but that could be changed.
 # For reference see: https://cantaloupe-project.github.io/manual/5.0/processors.html
@@ -74,8 +76,9 @@ ARG \
 RUN --mount=type=cache,id=cantaloupe-apk-${TARGETARCH},sharing=locked,target=/var/cache/apk \
     apk add \
         ffmpeg=="${FFMPEG_VERSION}" \
-        openjpeg-tools=="${OPENJPG_TOOLS_VERSION}" && \
-    create-service-user.sh --name cantaloupe --group jwt /data /opt/cantaloupe/logs && \
+        openjpeg-tools=="${OPENJPG_TOOLS_VERSION}" \
+        font-dejavu=="${FONT_DEJAVU_VERSION}" && \
+    create-service-user.sh --name cantaloupe --group jwt /data /opt/cantaloupe/logs /var/cache/fontconfig && \
     cleanup.sh
 
 
@@ -323,7 +326,7 @@ ENV \
     CANTALOUPE_PROCESSOR_MANUALSELECTIONSTRATEGY_MOV="FfmpegProcessor" \
     CANTALOUPE_PROCESSOR_MANUALSELECTIONSTRATEGY_MP4="FfmpegProcessor" \
     CANTALOUPE_PROCESSOR_MANUALSELECTIONSTRATEGY_MPG="FfmpegProcessor" \
-    CANTALOUPE_PROCESSOR_MANUALSELECTIONSTRATEGY_PDF="PDFBox" \
+    CANTALOUPE_PROCESSOR_MANUALSELECTIONSTRATEGY_PDF="PdfBoxProcessor" \
     CANTALOUPE_PROCESSOR_MANUALSELECTIONSTRATEGY_PNG="Java2dProcessor" \
     CANTALOUPE_PROCESSOR_MANUALSELECTIONSTRATEGY_TIF="Java2dProcessor" \
     CANTALOUPE_PROCESSOR_MANUALSELECTIONSTRATEGY_WEBM="FfmpegProcessor" \

@@ -7,7 +7,7 @@ EXPOSE 3306
 
 ARG \
   # renovate: datasource=repology depName=alpine_3_24/mariadb
-  MARIADB_VERSION=11.8.9-r0
+  MARIADB_VERSION=11.8.10-r0
 
 # Platform specific does require arch specific identifier.
 RUN --mount=type=cache,id=mariadb-apk-${TARGETARCH},sharing=locked,target=/var/cache/apk \
@@ -37,4 +37,4 @@ ENV \
 
 COPY --link rootfs /
 
-HEALTHCHECK CMD mysqladmin ping --socket=/var/run/mysqld/mysqld.sock | grep -q alive
+HEALTHCHECK CMD mariadb-admin ping --socket=/var/run/mysqld/mysqld.sock | grep -q alive

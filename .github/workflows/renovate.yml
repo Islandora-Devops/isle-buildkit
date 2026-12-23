@@ -18,7 +18,7 @@ jobs:
 
       - name: create GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
           app-id: ${{ secrets.GH_APP_ID }}
           private-key: ${{ secrets.GH_APP_PRIV_KEY }}
@@ -32,6 +32,9 @@ jobs:
           # using branch set in workflow dispatch to allow testing PRs
           # see https://docs.renovatebot.com/configuration-options/#basebranches
           export RENOVATE_BASE_BRANCHES=$(jq -c -n --arg branch "$BASE_BRANCH" '[$branch]')
+          # PHP.net's CDN caches release metadata for 30 days, including old versions.
+          export RENOVATE_CUSTOM_DATASOURCES=$(jq -cn --arg url "https://www.php.net/releases/index.php?json&version=8.4&cache=$(date +%s%N)" \
+            '{php84: {defaultRegistryUrlTemplate: $url, format: "json", transformTemplates: ["{ \"releases\": [{ \"version\": version }] }"]}}')
           echo "Running renovate against ${RENOVATE_BASE_BRANCHES}"
           docker run \
             --env LOG_LEVEL=debug \
@@ -39,6 +42,7 @@ jobs:
             --env RENOVATE_PLATFORM=github \
             --env RENOVATE_REPOSITORIES=islandora-devops/isle-buildkit \
             --env RENOVATE_BASE_BRANCHES \
+            --env RENOVATE_CUSTOM_DATASOURCES \
             --env RENOVATE_TOKEN \
             --rm \
             -v $(pwd):/usr/src/app \
